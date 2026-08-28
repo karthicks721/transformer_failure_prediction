@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GridWatch — Transformer Health Monitor</title>
+<meta name="description" content="Real-time AI-based dissolved gas analysis and fault prediction console for control-room transformer monitoring.">
+<meta name="theme-color" content="#0A0F1A">
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GridWatch">
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="shell">
+
+  <!-- ============================== TOP BAR ============================== -->
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect x="1" y="1" width="38" height="38" rx="9" fill="#121A2B" stroke="#3ADCC8" stroke-width="1.4"/>
+        <path d="M20 8 L11 21 H18 L16 32 L29 17 H21 L20 8Z" fill="#3ADCC8"/>
+      </svg>
+      <div class="brand-text">
+        <h1>GridWatch</h1>
+        <span>Transformer Health Console</span>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <div class="status-cluster">
+        <span class="status-pill"><span class="dot" id="dot-mqtt"></span> MQTT</span>
+        <span class="status-pill"><span class="dot" id="dot-api"></span> MODEL API</span>
+        <span class="status-pill"><span class="dot" id="dot-esp"></span> ESP32</span>
+      </div>
+      <div class="clock">
+        <span id="clock-time">--:--:--</span>
+        <small id="clock-date">-- --- ----</small>
+      </div>
+      <button class="btn primary" id="install-btn" hidden>Install App</button>
+    </div>
+  </header>
+
+  <!-- ============================== MAIN GRID ============================== -->
+  <div class="grid">
+
+    <!-- ---------------- LEFT: Gauge + classification ---------------- -->
+    <div class="col">
+      <section class="panel gauge-panel">
+        <div class="panel-head">
+          <h2>Risk Index</h2>
+          <span class="hint" id="gauge-updated">—</span>
+        </div>
+
+        <div class="gauge-wrap">
+          <svg viewBox="0 0 300 180" id="gauge-svg" aria-hidden="true">
+            <!-- band arcs (semicircle, value 0 = left/180°, value 100 = right/0°) -->
+            <path d="M 30 160 A 120 120 0 0 1 76.1 65.4" fill="none" stroke="#37D399" stroke-width="16" stroke-linecap="round" opacity="0.85"/>
+            <path d="M 82.9 60.5 A 120 120 0 0 1 200.7 51.2" fill="none" stroke="#F5A623" stroke-width="16" stroke-linecap="round" opacity="0.85"/>
+            <path d="M 208.2 55.0 A 120 120 0 0 1 270 160" fill="none" stroke="#FF5B5B" stroke-width="16" stroke-linecap="round" opacity="0.85"/>
+            <!-- tick base -->
+            <circle cx="150" cy="160" r="6" fill="#E9EEF7"/>
+            <!-- needle -->
+            <line id="gauge-needle" x1="150" y1="160" x2="45" y2="160" stroke="#E9EEF7" stroke-width="3.5" stroke-linecap="round" style="filter: drop-shadow(0 0 6px rgba(233,238,247,0.5));"/>
+          </svg>
+          <div class="gauge-readout">
+            <div class="gauge-value" id="gauge-value">--</div>
+            <div class="gauge-unit">RISK / 100</div>
+          </div>
+        </div>
+
+        <div class="gauge-label">Composite score from live DGA readings + model output</div>
+
+        <div class="fault-tag" id="fault-tag">
+          <span class="dot" id="fault-dot"></span>
+          <span id="fault-label">Awaiting data…</span>
+        </div>
+
+        <div class="confidence-row">
+          <span class="label">Confidence</span>
+          <div class="conf-track"><div class="conf-fill" id="conf-fill"></div></div>
+          <span class="conf-num" id="conf-num">—</span>
+        </div>
+
+        <div class="class-legend" id="class-legend"><!-- filled by JS from CONFIG.FAULT_CLASSES --></div>
+      </section>
+    </div>
+
+    <!-- ---------------- CENTER: Gases + chart + hardware ---------------- -->
+    <div class="col">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Dissolved Gas Concentrations</h2>
+          <span class="hint">live · ppm</span>
+        </div>
+        <div class="gas-grid" id="gas-grid"><!-- filled by JS from CONFIG.GASES --></div>
+      </section>
+
+      <section class="panel chart-panel">
+        <div class="panel-head">
+          <h2>Trend — Last Readings</h2>
+          <span class="hint" id="chart-hint">rolling window</span>
+        </div>
+        <canvas id="trend-chart"></canvas>
+        <div class="legend-row" id="chart-legend"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Hardware Status</h2>
+          <span class="hint">field unit</span>
+        </div>
+        <div class="hw-strip">
+          <div class="hw-card">
+            <div class="hw-top"><span class="hw-name">Oil Temp</span></div>
+            <div class="hw-value" id="hw-temp">—</div>
+            <div class="hw-sub">°C</div>
+          </div>
+          <div class="hw-card">
+            <div class="hw-top"><span class="hw-name">Device</span></div>
+            <div class="hw-value" id="hw-device" style="font-size:13px;">—</div>
+            <div class="hw-sub">MQTT client id</div>
+          </div>
+          <div class="hw-card">
+            <div class="hw-top"><span class="hw-name">Last Sync</span></div>
+            <div class="hw-value" id="hw-sync" style="font-size:14px;">—</div>
+            <div class="hw-sub">seconds ago</div>
+          </div>
+          <div class="hw-card">
+            <div class="hw-top"><span class="hw-name">Readings</span></div>
+            <div class="hw-value" id="hw-count">0</div>
+            <div class="hw-sub">since session start</div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ---------------- RIGHT: Event log ---------------- -->
+    <div class="col">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Event Log</h2>
+          <span class="hint" id="log-hint">live</span>
+        </div>
+        <div class="log-list" id="log-list"></div>
+      </section>
+    </div>
+
+  </div>
+
+  <div class="demo-banner" id="demo-banner">
+    <span><strong>Demo mode</strong> — showing simulated sensor &amp; model data. Open <code>js/config.js</code> and set <code>DEMO_MODE: false</code> with your HiveMQ + Render endpoints to go live.</span>
+  </div>
+
+  <footer class="foot">GridWatch · AI Transformer Fault Prediction Console · Built on Random Forest DGA classifier</footer>
+</div>
+
+<div class="install-toast" id="install-toast">
+  <span>Install GridWatch for one-tap control-room access</span>
+  <button class="btn primary" id="toast-install-btn">Install</button>
+  <button class="btn" id="toast-dismiss-btn">Not now</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.7.0/mqtt.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

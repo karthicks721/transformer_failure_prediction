@@ -1,0 +1,612 @@
+/* ==========================================================================
+   GridWatch — Transformer Health Control Room Dashboard
+   Design tokens
+   ========================================================================== */
+:root{
+  /* --- Surfaces --- */
+  --bg:            #0A0F1A;
+  --bg-grid:       #0D1424;
+  --panel:         #121A2B;
+  --panel-raised:  #182338;
+  --panel-inset:   #0D1420;
+  --border:        #223050;
+  --border-soft:   #1A2540;
+
+  /* --- Text --- */
+  --text:          #E9EEF7;
+  --text-muted:    #8493B3;
+  --text-faint:    #4C5A7A;
+
+  /* --- Signal colors --- */
+  --cyan:          #3ADCC8;
+  --cyan-dim:      rgba(58, 220, 200, 0.14);
+  --amber:         #F5A623;
+  --amber-dim:     rgba(245, 166, 35, 0.14);
+  --red:           #FF5B5B;
+  --red-dim:       rgba(255, 91, 91, 0.14);
+  --green:         #37D399;
+  --green-dim:     rgba(55, 211, 153, 0.14);
+  --blue:          #5B8DEF;
+
+  /* --- Type --- */
+  --font-display: 'Space Grotesk', 'Segoe UI', sans-serif;
+  --font-body:    'Inter', 'Segoe UI', sans-serif;
+  --font-mono:    'JetBrains Mono', 'Consolas', monospace;
+
+  --radius-lg: 14px;
+  --radius-md: 10px;
+  --radius-sm: 6px;
+}
+
+*, *::before, *::after{ box-sizing: border-box; }
+
+html, body{
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+body{
+  background-image:
+    linear-gradient(var(--bg-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--bg-grid) 1px, transparent 1px);
+  background-size: 34px 34px;
+  background-position: -1px -1px;
+  min-height: 100vh;
+}
+
+a{ color: inherit; }
+
+::selection{ background: var(--cyan-dim); color: var(--cyan); }
+
+/* Scrollbars — keep the console feel */
+::-webkit-scrollbar{ width: 8px; height: 8px; }
+::-webkit-scrollbar-track{ background: transparent; }
+::-webkit-scrollbar-thumb{ background: var(--border); border-radius: 8px; }
+::-webkit-scrollbar-thumb:hover{ background: var(--text-faint); }
+
+/* ==========================================================================
+   Layout shell
+   ========================================================================== */
+.shell{
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 18px 22px 40px;
+}
+
+/* ---- Top bar ---- */
+.topbar{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 18px;
+  background: linear-gradient(180deg, var(--panel-raised), var(--panel));
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+
+.brand{
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand-mark{
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+}
+
+.brand-text h1{
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  margin: 0;
+  line-height: 1.1;
+}
+
+.brand-text span{
+  display: block;
+  font-size: 11px;
+  color: var(--text-muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-top: 2px;
+}
+
+.topbar-right{
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  flex-wrap: wrap;
+}
+
+.status-cluster{
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-right: 20px;
+  border-right: 1px solid var(--border-soft);
+}
+
+.status-pill{
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text-muted);
+  letter-spacing: 0.02em;
+}
+
+.dot{
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-faint);
+  box-shadow: 0 0 0 rgba(0,0,0,0);
+  transition: background .3s ease, box-shadow .3s ease;
+}
+
+.dot.live{ background: var(--green); box-shadow: 0 0 8px var(--green); animation: pulse-dot 2s infinite; }
+.dot.down{ background: var(--red); box-shadow: 0 0 8px var(--red); }
+.dot.warn{ background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+
+@keyframes pulse-dot{
+  0%, 100%{ opacity: 1; }
+  50%{ opacity: 0.45; }
+}
+
+.clock{
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text);
+  text-align: right;
+  line-height: 1.3;
+}
+.clock small{
+  display: block;
+  font-size: 10.5px;
+  color: var(--text-faint);
+  letter-spacing: 0.08em;
+}
+
+.btn{
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--panel-inset);
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color .2s ease, transform .15s ease, background .2s ease;
+  white-space: nowrap;
+}
+.btn:hover{ border-color: var(--cyan); color: var(--cyan); }
+.btn:active{ transform: scale(0.97); }
+.btn.primary{
+  background: var(--cyan);
+  border-color: var(--cyan);
+  color: #062420;
+}
+.btn.primary:hover{ background: #4FE6D1; color: #062420; }
+.btn[hidden]{ display: none; }
+
+/* ==========================================================================
+   Grid
+   ========================================================================== */
+.grid{
+  display: grid;
+  grid-template-columns: 360px 1fr 340px;
+  gap: 18px;
+  align-items: start;
+}
+
+.panel{
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 18px;
+}
+
+.panel-head{
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.panel-head h2{
+  font-family: var(--font-display);
+  font-size: 13px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin: 0;
+  font-weight: 600;
+}
+
+.panel-head .hint{
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-faint);
+}
+
+/* ---- Column stacks ---- */
+.col{ display: flex; flex-direction: column; gap: 18px; }
+
+/* ==========================================================================
+   Gauge (signature element)
+   ========================================================================== */
+.gauge-panel{ text-align: center; }
+
+.gauge-wrap{
+  position: relative;
+  width: 100%;
+  max-width: 300px;
+  margin: 4px auto 8px;
+}
+
+.gauge-readout{
+  position: absolute;
+  top: 58%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+}
+
+.gauge-value{
+  font-family: var(--font-mono);
+  font-size: 44px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1;
+  transition: color .4s ease;
+}
+
+.gauge-unit{
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-faint);
+  letter-spacing: 0.1em;
+  margin-top: 4px;
+}
+
+.gauge-label{
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 10px;
+}
+
+.fault-tag{
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  border: 1px solid var(--border);
+  background: var(--panel-inset);
+  transition: all .4s ease;
+}
+
+.fault-tag .dot{ width: 8px; height: 8px; }
+
+.confidence-row{
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: center;
+}
+.confidence-row .label{
+  font-size: 11px;
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.conf-track{
+  width: 120px;
+  height: 5px;
+  border-radius: 4px;
+  background: var(--panel-inset);
+  border: 1px solid var(--border-soft);
+  overflow: hidden;
+}
+.conf-fill{
+  height: 100%;
+  width: 0%;
+  background: var(--cyan);
+  transition: width .5s ease, background .4s ease;
+}
+.conf-num{
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text);
+  min-width: 34px;
+}
+
+/* ---- Fault class legend ---- */
+.class-legend{
+  margin-top: 18px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  text-align: left;
+}
+.class-legend .item{
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+/* ==========================================================================
+   Gas readouts
+   ========================================================================== */
+.gas-grid{
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.gas-row{
+  display: grid;
+  grid-template-columns: 84px 1fr 74px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--panel-inset);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+}
+
+.gas-name{
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--text);
+  font-weight: 600;
+}
+.gas-name small{
+  display: block;
+  font-size: 9.5px;
+  color: var(--text-faint);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+}
+
+.gas-bar-track{
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--panel);
+  border: 1px solid var(--border-soft);
+  overflow: hidden;
+}
+.gas-bar-fill{
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 0%;
+  border-radius: 4px;
+  background: var(--cyan);
+  transition: width .6s ease, background .4s ease;
+}
+.gas-bar-threshold{
+  position: absolute;
+  top: -2px; bottom: -2px;
+  width: 2px;
+  background: var(--amber);
+  opacity: 0.7;
+}
+
+.gas-value{
+  font-family: var(--font-mono);
+  font-size: 13px;
+  text-align: right;
+  color: var(--text);
+}
+.gas-value small{
+  color: var(--text-faint);
+  font-size: 10px;
+}
+
+/* ==========================================================================
+   Chart panel
+   ========================================================================== */
+.chart-panel canvas{
+  width: 100% !important;
+  height: 230px !important;
+}
+
+.legend-row{
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.legend-chip{
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+.legend-swatch{
+  width: 9px; height: 9px; border-radius: 2px;
+}
+
+/* ==========================================================================
+   Event log
+   ========================================================================== */
+.log-list{
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.log-item{
+  display: grid;
+  grid-template-columns: 3px 1fr;
+  gap: 10px;
+  padding: 9px 4px 9px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--panel-inset);
+  border: 1px solid var(--border-soft);
+  animation: slide-in .35s ease;
+}
+
+@keyframes slide-in{
+  from{ opacity: 0; transform: translateY(-4px); }
+  to{ opacity: 1; transform: translateY(0); }
+}
+
+.log-item .bar{ border-radius: 2px; background: var(--text-faint); }
+.log-item.info .bar{ background: var(--cyan); }
+.log-item.warn .bar{ background: var(--amber); }
+.log-item.crit .bar{ background: var(--red); }
+
+.log-item .msg{
+  font-size: 12.5px;
+  color: var(--text);
+  line-height: 1.4;
+}
+.log-item .meta{
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-faint);
+  margin-top: 2px;
+}
+
+/* ==========================================================================
+   Hardware strip
+   ========================================================================== */
+.hw-strip{
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.hw-card{
+  background: var(--panel-inset);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+}
+.hw-card .hw-top{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.hw-card .hw-name{
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.hw-card .hw-value{
+  font-family: var(--font-mono);
+  font-size: 17px;
+  color: var(--text);
+  font-weight: 700;
+}
+.hw-card .hw-sub{
+  font-size: 10.5px;
+  color: var(--text-faint);
+  margin-top: 2px;
+}
+
+/* ==========================================================================
+   Footer / config banner
+   ========================================================================== */
+.demo-banner{
+  margin-top: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--amber);
+  background: var(--amber-dim);
+  color: #FFD9A0;
+  font-size: 12.5px;
+  flex-wrap: wrap;
+}
+.demo-banner strong{ color: var(--amber); }
+.demo-banner[hidden]{ display: none; }
+
+footer.foot{
+  margin-top: 26px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-faint);
+  letter-spacing: 0.04em;
+}
+
+/* ==========================================================================
+   Install toast
+   ========================================================================== */
+.install-toast{
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%) translateY(120%);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  background: var(--panel-raised);
+  border: 1px solid var(--cyan);
+  border-radius: 999px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+  transition: transform .4s cubic-bezier(.2,.9,.3,1.2);
+  z-index: 50;
+}
+.install-toast.show{ transform: translateX(-50%) translateY(0); }
+.install-toast span{ font-size: 12.5px; color: var(--text); }
+
+/* ==========================================================================
+   Responsive
+   ========================================================================== */
+@media (max-width: 1180px){
+  .grid{ grid-template-columns: 1fr 1fr; }
+  .grid > .col:nth-child(3){ grid-column: span 2; }
+  .grid > .col:nth-child(3) .hw-strip{ grid-template-columns: repeat(4, 1fr); }
+}
+
+@media (max-width: 760px){
+  .shell{ padding: 14px 12px 30px; }
+  .grid{ grid-template-columns: 1fr; }
+  .grid > .col:nth-child(3){ grid-column: span 1; }
+  .hw-strip{ grid-template-columns: repeat(2, 1fr); }
+  .topbar{ flex-direction: column; align-items: flex-start; }
+  .status-cluster{ border-right: none; padding-right: 0; flex-wrap: wrap; }
+}
+
+@media (prefers-reduced-motion: reduce){
+  *{ animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+}
